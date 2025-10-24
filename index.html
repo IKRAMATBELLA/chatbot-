@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Love Chatbot — Ikram ❤️ Kawtar</title>
+  <style>
+    :root{
+      --bg1:#ffeef6;
+      --bg2:#fff1f8;
+      --accent:#ff4d8b;
+      --accent-2:#ff8fb1;
+      --card:#ffffff;
+      --muted:#7a5a6d;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(135deg,var(--bg1),var(--bg2));}
+    .wrap{max-width:480px;margin:36px auto;padding:20px}
+
+    .card{
+      background:linear-gradient(180deg,rgba(255,255,255,0.9),rgba(255,255,255,0.8));
+      border-radius:18px;padding:18px;box-shadow:0 8px 30px rgba(255,77,139,0.12);
+      border:1px solid rgba(255,255,255,0.6);
+    }
+
+    header{display:flex;gap:12px;align-items:center}
+    .avatar{width:58px;height:58px;border-radius:50%;background:conic-gradient(from 180deg at 50% 50%, var(--accent), var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:18px;}
+    h1{margin:0;font-size:18px;color:#422033}
+    p.lead{margin:2px 0 0;color:var(--muted);font-size:13px}
+
+    .chat{height:400px;overflow:auto;padding:12px;margin-top:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.4));}
+    .msg{display:flex;gap:10px;margin-bottom:12px;align-items:flex-end}
+    .msg.me{flex-direction:row-reverse}
+    .bubble{max-width:74%;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,#fff,#fff);box-shadow:0 2px 6px rgba(0,0,0,0.04);font-size:14px;color:#2d2130}
+    .bubble.friend{background:linear-gradient(180deg,#fff4f8,#fff);}
+    .bubble.ikr{background:linear-gradient(180deg,#ffedf6,#ffe1ef);}
+    .meta{font-size:11px;color:var(--muted);margin-bottom:6px}
+
+    .input-row{display:flex;gap:8px;margin-top:12px}
+    input[type=text]{flex:1;padding:12px;border-radius:999px;border:1px solid rgba(122,90,109,0.12);outline:none;font-size:14px}
+    button.send{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;color:white;padding:10px 14px;border-radius:999px;font-weight:600;cursor:pointer}
+    .note{font-size:12px;color:var(--muted);margin-top:10px;text-align:center}
+
+    .heart{position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,var(--accent),var(--accent-2));box-shadow:0 10px 30px rgba(255,77,139,0.18);color:white;font-size:22px}
+
+    /* typing indicator */
+    .dots{display:inline-block}
+    .dot{width:6px;height:6px;background:#c98fa6;border-radius:50%;display:inline-block;margin:0 2px;animation:bounce 1s infinite}
+    .dot:nth-child(2){animation-delay:0.12s}
+    .dot:nth-child(3){animation-delay:0.24s}
+    @keyframes bounce{0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+
+    /* small screens */
+    @media (max-width:520px){.wrap{margin:14px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <div class="avatar">Ik</div>
+        <div>
+          <h1>Love Chat — Ikram ❤️ Kawtar</h1>
+          <p class="lead">A sweet bot that always reminds Kawtar how much Ikram loves her.</p>
+        </div>
+      </header>
+
+      <div id="chat" class="chat" aria-live="polite"></div>
+
+      <div class="input-row">
+        <input id="input" type="text" placeholder="Ask the bot anything (eg. 'Do I love my friend?')" />
+        <button id="send" class="send">Send</button>
+      </div>
+      <p class="note">This runs locally on your device — no internet required. Messages are saved to your browser only.</p>
+    </div>
+  </div>
+
+  <div class="heart" title="Love">
+    ❤️
+  </div>
+
+  <script>
+    // Personalization (already filled per your request)
+    const SENDER_NAME = 'Ikram';
+    const FRIEND_NAME = 'Kawtar';
+
+    const chatEl = document.getElementById('chat');
+    const inputEl = document.getElementById('input');
+    const sendBtn = document.getElementById('send');
+
+    // Useful helper: add message to chat
+    function addMessage(text, who='bot', smallMeta=''){
+      const wrap = document.createElement('div');
+      wrap.className = 'msg ' + (who==='me' ? 'me' : '');
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble ' + (who==='me' ? 'ikr' : 'friend');
+      if(smallMeta){
+        const m = document.createElement('div');
+        m.className = 'meta';
+        m.textContent = smallMeta;
+        wrap.appendChild(m);
+      }
+      bubble.innerHTML = text;
+      wrap.appendChild(bubble);
+      chatEl.appendChild(wrap);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    // Typing indicator
+    function showTyping(){
+      const id = 'typing-ind';
+      if(document.getElementById(id)) return;
+      const wrap = document.createElement('div');
+      wrap.id = id; wrap.className = 'msg';
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble friend';
+      bubble.innerHTML = '<span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>';
+      wrap.appendChild(bubble);
+      chatEl.appendChild(wrap);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+    function removeTyping(){ const el = document.getElementById('typing-ind'); if(el) el.remove(); }
+
+    // Pre-made affectionate replies (always include reminder)
+    const AFFECTIONS = [
+      `Yes, ${FRIEND_NAME} — remember that ${SENDER_NAME} loves you so much and misses your smile. ❤️`,
+      `Absolutely. ${SENDER_NAME} loves you deeply, ${FRIEND_NAME}. You are always in ${SENDER_NAME}'s heart. 💖`,
+      `Of course — ${SENDER_NAME} adores you, ${FRIEND_NAME}. Never forget that. 🌸`,
+      `${FRIEND_NAME}, ${SENDER_NAME} loves you to the moon and back. You're cherished. ✨`,
+      `Always. ${SENDER_NAME} loves you and is proud of you, ${FRIEND_NAME}. Talk to the bot whenever you miss them. 💌`,
+      `${FRIEND_NAME}, this is a little reminder: ${SENDER_NAME} loves you more than words can say. 🌷`
+    ];
+
+    // When user asks something, the bot responds lovingly. The logic below tries to detect relationship questions, but whatever the user asks the bot will respond with an affectionate reminder as well.
+    function getBotReply(userText){
+      const t = userText.trim().toLowerCase();
+      // If the user asks something clearly about love/feelings, answer directly; otherwise, still remind.
+      const loveKeywords = ['love','do i love','do you love','likes me','does he love','does she love','am i in love','do i like','miss'];
+      const asksLove = loveKeywords.some(k => t.includes(k));
+
+      // friendly variations
+      const base = AFFECTIONS[Math.floor(Math.random()*AFFECTIONS.length)];
+      if(asksLove){
+        return `${base} — And if you're wondering: yes, your feelings are important. Be kind to yourself. 💕`;
+      }
+      // default reassuring reply
+      return `${base} — If you want, say something and I'll remind you again whenever you visit. 🌟`;
+    }
+
+    // Save + load conversation to localStorage
+    function saveConversation(){
+      const items = [];
+      document.querySelectorAll('#chat .msg').forEach(node=>{
+        const b = node.querySelector('.bubble');
+        if(!b) return;
+        const who = node.classList.contains('me') ? 'me' : 'bot';
+        items.push({who, text: b.innerText});
+      });
+      try{ localStorage.setItem('lovechat_convo_v1', JSON.stringify(items)); }catch(e){}
+    }
+    function loadConversation(){
+      try{
+        const raw = localStorage.getItem('lovechat_convo_v1');
+        if(!raw) return;
+        const items = JSON.parse(raw);
+        items.forEach(it=> addMessage(it.text, it.who));
+      }catch(e){}
+    }
+
+    // Handle user send
+    function sendUser(){
+      const text = inputEl.value.trim();
+      if(!text) return;
+      addMessage(text, 'me', 'You');
+      inputEl.value = '';
+      saveConversation();
+
+      // show typing
+      showTyping();
+      // simulate typing delay (short)
+      setTimeout(()=>{
+        removeTyping();
+        const reply = getBotReply(text);
+        addMessage(reply, 'bot', FRIEND_NAME + "'s Reminder");
+        saveConversation();
+      }, 800 + Math.random()*800);
+    }
+
+    // quick welcome if empty
+    function initialGreeting(){
+      if(chatEl.children.length===0){
+        addMessage(`Hi ${FRIEND_NAME}! I'm your little reminder from ${SENDER_NAME}. Ask me anything — I'll always tell you how much ${SENDER_NAME} loves you. 💕`, 'bot', FRIEND_NAME + "'s Reminder");
+        saveConversation();
+      }
+    }
+
+    // keyboard support
+    sendBtn.addEventListener('click', sendUser);
+    inputEl.addEventListener('keydown',(e)=>{ if(e.key==='Enter') sendUser(); });
+
+    // load
+    loadConversation();
+    initialGreeting();
+  </script>
+</body>
+</html>
